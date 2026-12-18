@@ -1,0 +1,178 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Katz Travel Buddy — SAM template
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    MemorySize: 256
+    Timeout: 30
+    Environment:
+      Variables:
+        DYNAMODB_TABLE: !Ref KatzCache
+        AWS_ACCOUNT_ID: !Ref AWS::AccountId
+  Api:
+    Cors:
+      AllowMethods: "'GET,POST,OPTIONS'"
+      AllowHeaders: "'Content-Type,X-API-Key'"
+      AllowOrigin: "'*'"
+
+Parameters:
+  LiteApiKey:
+    Type: String
+    NoEcho: true
+    Description: LiteAPI sandbox key
+
+Resources:
+
+  KatzCache:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: KatzCache
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: cacheKey
+          AttributeType: S
+      KeySchema:
+        - AttributeName: cacheKey
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+
+  FlightFetcherFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: KatzFlightFetcher
+      CodeUri: ../lambdas/flight-fetcher/
+      Handler: index.handler
+      Environment:
+        Variables:
+          LITE_API_KEY: !Ref LiteApiKey
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref KatzCache
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /api/flights
+            Method: post
+            RestApiId: !Ref KatzApi
+
+  HotelFetcherFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: KatzHotelFetcher
+      CodeUri: ../lambdas/hotel-fetcher/
+      Handler: index.handler
+      Environment:
+        Variables:
+          LITE_API_KEY: !Ref LiteApiKey
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref KatzCache
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /api/hotels
+            Method: post
+            RestApiId: !Ref KatzApi
+
+  LinkBuilderFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: KatzLinkBuilder
+      CodeUri: ../lambdas/link-builder/
+      Handler: index.handler
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /api/links
+            Method: get
+            RestApiId: !Ref KatzApi
+
+  SearchOrchestratorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: KatzSearchOrchestrator
+      CodeUri: ../lambdas/search-orchestrator/
+      Handler: index.handler
+      Environment:
+        Variables:
+          FLIGHT_FETCHER_FN: KatzFlightFetcher
+          HOTEL_FETCHER_FN: KatzHotelFetcher
+          LITE_API_KEY: !Ref LiteApiKey
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref KatzCache
+        - LambdaInvokePolicy:
+            FunctionName: KatzFlightFetcher
+        - LambdaInvokePolicy:
+            FunctionName: KatzHotelFetcher
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /api/search
+            Method: post
+            RestApiId: !Ref KatzApi
+        RefreshApi:
+          Type: Api
+          Properties:
+            Path: /api/refresh
+            Method: get
+            RestApiId: !Ref KatzApi
+
+  StrandsAgentFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: KatzStrandsAgent
+      CodeUri: ../lambdas/strands-agent/
+      Handler: agent.handler
+      Runtime: python3.12
+      Timeout: 60
+      MemorySize: 512
+      Environment:
+        Variables:
+          BEDROCK_REGION: eu-north-1
+          BEDROCK_MODEL_ID: amazon.nova-lite-v1:0
+          FLIGHT_FETCHER_FN: KatzFlightFetcher
+          HOTEL_FETCHER_FN: KatzHotelFetcher
+          LINK_BUILDER_FN: KatzLinkBuilder
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:InvokeModelWithResponseStream
+              Resource: arn:aws:bedrock:eu-north-1::foundation-model/amazon.nova-lite-v1:0
+        - LambdaInvokePolicy:
+            FunctionName: KatzFlightFetcher
+        - LambdaInvokePolicy:
+            FunctionName: KatzHotelFetcher
+        - LambdaInvokePolicy:
+            FunctionName: KatzLinkBuilder
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /api/chat
+            Method: post
+            RestApiId: !Ref KatzApi
+
+  KatzApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: Prod
+      Cors:
+        AllowMethods: "'GET,POST,OPTIONS'"
+        AllowHeaders: "'Content-Type,X-API-Key,Authorization'"
+        AllowOrigin: "'*'"
+
+Outputs:
+  ApiUrl:
+    Description: API Gateway endpoint URL
+    Value: !Sub 'https://${KatzApi}.execute-api.${AWS::Region}.amazonaws.com/Prod'
