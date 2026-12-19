@@ -1,0 +1,14 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "katz-travel-buddy"
+resolve_s3 = true
+s3_prefix = "katz-travel-buddy"
+region = "ap-south-1"
+profile = "katz"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+image_repositories = []
+
+[default.global.parameters]
+region = "ap-south-1"

@@ -9,8 +9,7 @@ Globals:
     Timeout: 30
     Environment:
       Variables:
-        DYNAMODB_TABLE: !Ref KatzCache
-        AWS_ACCOUNT_ID: !Ref AWS::AccountId
+        DYNAMODB_TABLE: KatzCache
   Api:
     Cors:
       AllowMethods: "'GET,POST,OPTIONS'"
@@ -22,23 +21,11 @@ Parameters:
     Type: String
     NoEcho: true
     Description: LiteAPI sandbox key
+  AwsAccountId:
+    Type: String
+    Description: AWS account ID (for DynamoDB ARN)
 
 Resources:
-
-  KatzCache:
-    Type: AWS::DynamoDB::Table
-    Properties:
-      TableName: KatzCache
-      BillingMode: PAY_PER_REQUEST
-      AttributeDefinitions:
-        - AttributeName: cacheKey
-          AttributeType: S
-      KeySchema:
-        - AttributeName: cacheKey
-          KeyType: HASH
-      TimeToLiveSpecification:
-        AttributeName: expiresAt
-        Enabled: true
 
   FlightFetcherFunction:
     Type: AWS::Serverless::Function
@@ -50,8 +37,15 @@ Resources:
         Variables:
           LITE_API_KEY: !Ref LiteApiKey
       Policies:
-        - DynamoDBCrudPolicy:
-            TableName: !Ref KatzCache
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:DeleteItem
+                - dynamodb:Query
+                - dynamodb:Scan
+              Resource: !Sub "arn:aws:dynamodb:ap-south-1:${AwsAccountId}:table/KatzCache"
       Events:
         Api:
           Type: Api
@@ -70,8 +64,15 @@ Resources:
         Variables:
           LITE_API_KEY: !Ref LiteApiKey
       Policies:
-        - DynamoDBCrudPolicy:
-            TableName: !Ref KatzCache
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:DeleteItem
+                - dynamodb:Query
+                - dynamodb:Scan
+              Resource: !Sub "arn:aws:dynamodb:ap-south-1:${AwsAccountId}:table/KatzCache"
       Events:
         Api:
           Type: Api
@@ -106,8 +107,15 @@ Resources:
           HOTEL_FETCHER_FN: KatzHotelFetcher
           LITE_API_KEY: !Ref LiteApiKey
       Policies:
-        - DynamoDBCrudPolicy:
-            TableName: !Ref KatzCache
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:DeleteItem
+                - dynamodb:Query
+                - dynamodb:Scan
+              Resource: !Sub "arn:aws:dynamodb:ap-south-1:${AwsAccountId}:table/KatzCache"
         - LambdaInvokePolicy:
             FunctionName: KatzFlightFetcher
         - LambdaInvokePolicy:
