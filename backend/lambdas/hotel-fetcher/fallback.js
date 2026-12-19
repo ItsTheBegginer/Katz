@@ -1,5 +1,5 @@
 'use strict';
-const { hotelLinks } = require('../link-builder/platforms');
+const { hotelLinks } = require('./platforms');
 
 function getSampleHotels({ city = 'Goa', checkin = '2024-12-24', checkout = '2024-12-26', adults = 1 } = {}) {
   const fetchedAt = new Date().toISOString();

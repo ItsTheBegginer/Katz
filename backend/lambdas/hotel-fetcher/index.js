@@ -1,5 +1,5 @@
 'use strict';
-const { getCached, setCached, makeCacheKey } = require('../../shared/cache');
+const { getCached, setCached, makeCacheKey } = require('./cache');
 const { normalizeHotel } = require('./normalize');
 const { getSampleHotels } = require('./fallback');
 
@@ -23,15 +23,23 @@ async function fetchHotels(params) {
   const ratesRes = await fetch(`${LITEAPI_BASE}/hotels/rates`, {
     method: 'POST',
     headers: { 'X-API-Key': apiKey, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ hotelIds, checkin, checkout, adults: parseInt(adults), currency: 'INR', country: 'IN' })
+    body: JSON.stringify({
+      hotelIds,
+      checkin,
+      checkout,
+      occupancies: [{ adults: parseInt(adults) }],
+      currency: 'INR'
+    })
   });
   if (!ratesRes.ok) throw new Error(`Hotel rates error ${ratesRes.status}`);
   const ratesData = await ratesRes.json();
   const ratedHotels = ratesData.data || ratesData.hotels || [];
   const hotelMap = Object.fromEntries(hotels.map(h => [h.id || h.hotelId, h]));
   return ratedHotels
-    .filter(r => r.rates?.length)
-    .map(r => normalizeHotel(hotelMap[r.id || r.hotelId] || r, r.rates[0], params));
+    .filter(r => r.roomTypes?.length)
+    .slice(0, 6)
+    .map(r => normalizeHotel(hotelMap[r.hotelId] || r, r.roomTypes[0], params))
+    .filter(h => h.totalPrice > 0);
 }
 
 exports.handler = async (event) => {

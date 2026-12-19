@@ -1,4 +1,5 @@
 'use client';
+
 interface PriceCheckModalProps {
   oldPrice: number;
   newPrice: number;
@@ -11,34 +12,67 @@ interface PriceCheckModalProps {
 export function PriceCheckModal({ oldPrice, newPrice, platform, onContinue, onCancel }: PriceCheckModalProps) {
   const changed = oldPrice !== newPrice;
   const diff = newPrice - oldPrice;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="bg-surface border border-white/10 rounded-2xl p-6 max-w-sm w-full mx-4 shadow-2xl">
-        <h2 className="text-lg font-semibold text-text-primary mb-2">Price Updated</h2>
-        {changed ? (
-          <p className="text-text-muted mb-4">
-            Price changed from{' '}
-            <span className="text-text-primary font-medium">₹{oldPrice.toLocaleString('en-IN')}</span>{' '}to{' '}
-            <span className={`font-medium ${diff > 0 ? 'text-red-400' : 'text-green-400'}`}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onCancel}>
+      {/* Backdrop */}
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
+
+      {/* Modal card */}
+      <div
+        className="relative glass-card rounded-2xl p-6 max-w-sm w-full shadow-card fade-in"
+        onClick={e => e.stopPropagation()}
+      >
+        {/* Icon */}
+        <div className="flex justify-center mb-5">
+          <div className="w-14 h-14 rounded-2xl bg-accent/10 border border-accent/20 flex items-center justify-center text-2xl">
+            🔄
+          </div>
+        </div>
+
+        {/* Title */}
+        <h2 className="text-lg font-semibold text-text-primary text-center mb-1">
+          Price check
+        </h2>
+        <p className="text-text-muted text-xs text-center mb-5">
+          Fares are from &gt;10 minutes ago — confirm before booking
+        </p>
+
+        {/* Price comparison */}
+        <div className="bg-white/4 rounded-xl p-4 mb-5 flex items-center justify-center gap-4">
+          <div className="text-center">
+            <p className="text-xs text-text-muted mb-1">Quoted</p>
+            <p className="text-xl font-bold text-text-muted line-through">
+              ₹{oldPrice.toLocaleString('en-IN')}
+            </p>
+          </div>
+          <div className="text-text-muted text-xl">→</div>
+          <div className="text-center">
+            <p className="text-xs text-text-muted mb-1">Current</p>
+            <p className={`text-xl font-bold ${changed ? (diff > 0 ? 'text-red-400' : 'text-success') : 'text-text-primary'}`}>
               ₹{newPrice.toLocaleString('en-IN')}
-            </span>{' '}
-            since we last checked. Continue to {platform}?
+            </p>
+          </div>
+        </div>
+
+        {changed && (
+          <p className={`text-xs text-center mb-4 ${diff > 0 ? 'text-red-400' : 'text-success'}`}>
+            {diff > 0 ? '↑' : '↓'} ₹{Math.abs(diff).toLocaleString('en-IN')} {diff > 0 ? 'more' : 'cheaper'} than quoted
           </p>
-        ) : (
-          <p className="text-text-muted mb-4">Price is still ₹{newPrice.toLocaleString('en-IN')}. Continue to {platform}?</p>
         )}
-        <p className="text-xs text-text-muted mb-4">Sandbox fare from LiteAPI. Final price on the platform may differ.</p>
+
+        <p className="text-xs text-text-muted text-center mb-5">
+          Sandbox fare from LiteAPI. Final price on {platform} may differ.
+        </p>
+
+        {/* Buttons */}
         <div className="flex gap-3">
-          <button
-            onClick={onContinue}
-            className="flex-1 bg-accent text-background font-medium py-2 rounded-lg hover:bg-sky-400 transition-colors"
-          >
-            Continue
+          <button onClick={onContinue}
+            className="flex-1 bg-gradient-to-r from-accent to-indigo text-white font-medium py-2.5 rounded-xl hover:-translate-y-0.5 hover:shadow-glow-blue transition-all duration-150 text-sm">
+            Continue to {platform}
           </button>
-          <button
-            onClick={onCancel}
-            className="flex-1 bg-white/10 text-text-primary font-medium py-2 rounded-lg hover:bg-white/20 transition-colors"
-          >
+          <button onClick={onCancel}
+            className="flex-1 bg-white/5 border border-white/10 text-text-muted font-medium py-2.5 rounded-xl hover:bg-white/10 hover:text-text-primary transition-all duration-150 text-sm">
             Cancel
           </button>
         </div>

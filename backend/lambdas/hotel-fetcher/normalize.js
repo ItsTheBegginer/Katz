@@ -1,26 +1,39 @@
 'use strict';
-const { hotelLinks } = require('../link-builder/platforms');
+const { hotelLinks } = require('./platforms');
 
-function normalizeHotel(hotel, rate, searchParams) {
+function normalizeHotel(hotel, roomType, searchParams) {
   const { city, checkin, checkout, adults } = searchParams;
   const links = hotelLinks({ city, checkin, checkout, adults });
+
   const nights = Math.max(1, Math.round((new Date(checkout) - new Date(checkin)) / 86400000));
-  const totalPrice = rate?.price?.total || rate?.totalPrice || rate?.price || 0;
-  const pricePerNight = Math.round(parseFloat(totalPrice) / nights) || 0;
+
+  // LiteAPI roomType shape: { offerRetailRate: { amount, currency }, cancellationPolicies, name, ... }
+  const totalPrice = roomType?.offerRetailRate?.amount
+    || roomType?.suggestedSellingPrice?.amount
+    || roomType?.retailRate?.total?.[0]?.amount
+    || 0;
+
+  const pricePerNight = totalPrice > 0 ? Math.round(totalPrice / nights) : 0;
+
+  const cancellationPolicies = roomType?.cancellationPolicies || [];
+  const hasFreeCancellation = cancellationPolicies.some(p =>
+    p?.refundableTag === 'RFN' || p?.type === 'FREE' || p?.refundable === true
+  ) || roomType?.refundableTag === 'RFN';
+
   return {
-    id: hotel.id || hotel.hotelId || `ht-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    id: hotel.hotelId || hotel.id || `ht-${Date.now()}-${Math.random().toString(36).slice(2)}`,
     type: 'hotel',
-    name: hotel.name || 'Unknown Hotel',
-    location: hotel.address?.city || hotel.city || city,
+    name: hotel.name || roomType?.name || 'Hotel',
+    location: hotel.city || hotel.address || city,
     checkIn: checkin,
     checkOut: checkout,
     pricePerNight,
-    totalPrice: Math.round(parseFloat(totalPrice) || 0),
+    totalPrice: Math.round(totalPrice),
     currency: 'INR',
-    taxesIncluded: rate?.price?.taxesIncluded ?? false,
-    cancellation: rate?.cancellation?.type === 'FREE' ? 'Free cancellation' : 'Non-refundable',
+    taxesIncluded: true,
+    cancellation: hasFreeCancellation ? 'Free cancellation' : 'Non-refundable',
     stars: hotel.stars || hotel.starRating || 3,
-    rating: hotel.rating?.score || hotel.rating || null,
+    rating: hotel.rating || null,
     platform: 'liteapi-sandbox',
     deepLinks: links,
     source: 'api',

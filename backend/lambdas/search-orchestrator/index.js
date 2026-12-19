@@ -1,8 +1,21 @@
 'use strict';
 const { LambdaClient, InvokeCommand } = require('@aws-sdk/client-lambda');
-const { getCached, setCached, makeCacheKey } = require('../../shared/cache');
+const { getCached, setCached, makeCacheKey } = require('./cache');
 
-const lambdaClient = new LambdaClient({ region: process.env.AWS_REGION || 'ap-south-1' });
+const lambdaClient = new LambdaClient({ region: 'ap-south-1' });
+
+// IATA airport code → city name for LiteAPI hotel search
+const IATA_TO_CITY = {
+  DEL: 'Delhi', BOM: 'Mumbai', BLR: 'Bangalore', MAA: 'Chennai',
+  CCU: 'Kolkata', HYD: 'Hyderabad', GOI: 'Goa', GOA: 'Goa',
+  PNQ: 'Pune', AMD: 'Ahmedabad', COK: 'Kochi', JAI: 'Jaipur',
+  LKO: 'Lucknow', IXC: 'Chandigarh', GAU: 'Guwahati', IXB: 'Bagdogra',
+  SXR: 'Srinagar', IXJ: 'Jammu', ATQ: 'Amritsar', VNS: 'Varanasi',
+  PAT: 'Patna', BBI: 'Bhubaneswar', IDR: 'Indore', NAG: 'Nagpur',
+  VTZ: 'Visakhapatnam', TRV: 'Thiruvananthapuram', IXE: 'Mangalore',
+  HBX: 'Hubli', IXZ: 'Port Blair', DXB: 'Dubai', SIN: 'Singapore',
+  BKK: 'Bangkok', KUL: 'Kuala Lumpur', LHR: 'London', JFK: 'New York'
+};
 
 async function invokeFunction(funcName, payload) {
   const res = await lambdaClient.send(new InvokeCommand({
@@ -16,9 +29,12 @@ async function invokeFunction(funcName, payload) {
 
 exports.handler = async (event) => {
   const body = typeof event.body === 'string' ? JSON.parse(event.body) : (event.body || event);
-  const { origin, destination, date, checkin, checkout, adults = 1, city } = body;
-  const flightParams = { origin, destination, date: date || checkin, adults };
-  const hotelParams = { city: city || destination, checkin: checkin || date, checkout, adults };
+  const { origin, destination, date, checkIn, checkin, checkout, checkOut, adults = 1, city } = body;
+  const resolvedDate = date || checkIn || checkin;
+  const resolvedCheckout = checkout || checkOut;
+  const flightParams = { origin, destination, date: resolvedDate, adults };
+  const hotelCity = IATA_TO_CITY[destination?.toUpperCase()] || city || destination;
+  const hotelParams = { city: hotelCity, checkin: resolvedDate, checkout: resolvedCheckout, adults };
   const cacheKey = makeCacheKey({ type: 'search', flightParams, hotelParams });
   const cached = await getCached(cacheKey);
   if (cached) {

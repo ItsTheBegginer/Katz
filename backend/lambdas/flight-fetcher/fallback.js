@@ -1,5 +1,5 @@
 'use strict';
-const { flightLinks } = require('../link-builder/platforms');
+const { flightLinks } = require('./platforms');
 
 function getSampleFlights({ origin = 'DEL', destination = 'GOA', date = '2024-12-24', adults = 1 } = {}) {
   const fetchedAt = new Date().toISOString();

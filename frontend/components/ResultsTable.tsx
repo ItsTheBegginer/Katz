@@ -19,6 +19,38 @@ function timeAgo(iso: string): string {
   return `${Math.floor(diff / 3600)}h ago`;
 }
 
+function AirlineAvatar({ airline }: { airline: string }) {
+  const letter = airline.charAt(0).toUpperCase();
+  const colors = ['bg-sky-500/20 text-sky-400', 'bg-indigo-500/20 text-indigo-400',
+                  'bg-emerald-500/20 text-emerald-400', 'bg-amber-500/20 text-amber-400',
+                  'bg-rose-500/20 text-rose-400', 'bg-violet-500/20 text-violet-400'];
+  const color = colors[letter.charCodeAt(0) % colors.length];
+  return (
+    <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-sm font-bold border border-white/10 shrink-0 ${color}`}>
+      {letter}
+    </div>
+  );
+}
+
+const platformColors: Record<string, string> = {
+  MakeMyTrip: 'bg-red-500/10 text-red-400 border-red-500/20 hover:bg-red-500/20',
+  Goibibo:    'bg-blue-500/10 text-blue-400 border-blue-500/20 hover:bg-blue-500/20',
+  Cleartrip:  'bg-orange-500/10 text-orange-400 border-orange-500/20 hover:bg-orange-500/20',
+  Skyscanner: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20 hover:bg-cyan-500/20',
+  'Booking.com': 'bg-sky-500/10 text-sky-400 border-sky-500/20 hover:bg-sky-500/20',
+  Agoda:      'bg-purple-500/10 text-purple-400 border-purple-500/20 hover:bg-purple-500/20',
+};
+
+function PlatformButton({ name, onClick }: { name: string; onClick: () => void }) {
+  const cls = platformColors[name] ?? 'bg-white/5 text-text-muted border-white/10 hover:bg-white/10';
+  return (
+    <button onClick={onClick}
+      className={`text-xs px-3 py-1.5 border rounded-full font-medium transition-all duration-150 ${cls}`}>
+      {name} ↗
+    </button>
+  );
+}
+
 export function ResultsTable({ items, type }: ResultsTableProps) {
   const [sortKey, setSortKey] = useState<SortKey>('price');
   const [filterStops, setFilterStops] = useState<number | null>(null);
@@ -28,9 +60,9 @@ export function ResultsTable({ items, type }: ResultsTableProps) {
 
   const sorted = [...items].sort((a, b) => {
     if (sortKey === 'price') {
-      const aPrice = type === 'flight' ? (a as FlightOffer).price : (a as HotelOffer).totalPrice;
-      const bPrice = type === 'flight' ? (b as FlightOffer).price : (b as HotelOffer).totalPrice;
-      return aPrice - bPrice;
+      const aP = type === 'flight' ? (a as FlightOffer).price : (a as HotelOffer).totalPrice;
+      const bP = type === 'flight' ? (b as FlightOffer).price : (b as HotelOffer).totalPrice;
+      return aP - bP;
     }
     if (sortKey === 'stops' && type === 'flight') return (a as FlightOffer).stops - (b as FlightOffer).stops;
     if (sortKey === 'duration' && type === 'flight') return (a as FlightOffer).duration.localeCompare((b as FlightOffer).duration);
@@ -54,128 +86,202 @@ export function ResultsTable({ items, type }: ResultsTableProps) {
   }
 
   if (items.length === 0) {
-    return <div className="text-text-muted text-sm py-8 text-center">No results found — try different dates or destinations</div>;
+    return (
+      <div className="text-center py-16">
+        <div className="text-4xl mb-4">🔍</div>
+        <p className="text-text-muted">No results — try different dates or destination</p>
+      </div>
+    );
   }
 
   return (
     <div>
-      {/* Filters */}
-      <div className="flex flex-wrap gap-2 mb-4">
-        <select
-          value={sortKey}
-          onChange={e => setSortKey(e.target.value as SortKey)}
-          className="bg-surface border border-white/20 text-text-primary text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-accent"
-        >
-          <option value="price">Sort: Price</option>
+      {/* Filter bar */}
+      <div className="flex flex-wrap gap-2 mb-5 items-center">
+        <select value={sortKey} onChange={e => setSortKey(e.target.value as SortKey)}
+          className="bg-surface border border-white/10 text-text-primary text-xs rounded-full px-3 py-1.5 focus:outline-none focus:border-accent/60 cursor-pointer">
+          <option value="price">Price ↑</option>
           {type === 'flight' && <>
-            <option value="stops">Sort: Stops</option>
-            <option value="duration">Sort: Duration</option>
+            <option value="stops">Stops ↑</option>
+            <option value="duration">Duration</option>
           </>}
           {type === 'hotel' && <>
-            <option value="rating">Sort: Rating</option>
-            <option value="stars">Sort: Stars</option>
+            <option value="rating">Rating ↓</option>
+            <option value="stars">Stars ↓</option>
           </>}
         </select>
+
         {type === 'flight' && [0, 1, 2].map(s => (
-          <button key={s}
-            onClick={() => setFilterStops(filterStops === s ? null : s)}
-            className={`text-xs px-3 py-1.5 rounded-lg border transition-colors ${
-              filterStops === s ? 'bg-accent text-background border-accent' : 'bg-surface border-white/20 text-text-muted hover:border-accent'
+          <button key={s} onClick={() => setFilterStops(filterStops === s ? null : s)}
+            className={`text-xs px-3 py-1.5 rounded-full border transition-all duration-150 font-medium ${
+              filterStops === s
+                ? 'bg-accent/20 text-accent border-accent/40'
+                : 'bg-transparent border-white/10 text-text-muted hover:border-white/30 hover:text-text-primary'
             }`}>
             {s === 0 ? 'Direct' : s === 1 ? '1 stop' : '2+ stops'}
           </button>
         ))}
+
         {type === 'hotel' && [3, 4, 5].map(s => (
-          <button key={s}
-            onClick={() => setFilterStars(filterStars === s ? null : s)}
-            className={`text-xs px-3 py-1.5 rounded-lg border transition-colors ${
-              filterStars === s ? 'bg-accent text-background border-accent' : 'bg-surface border-white/20 text-text-muted hover:border-accent'
+          <button key={s} onClick={() => setFilterStars(filterStars === s ? null : s)}
+            className={`text-xs px-3 py-1.5 rounded-full border transition-all duration-150 font-medium ${
+              filterStars === s
+                ? 'bg-accent/20 text-accent border-accent/40'
+                : 'bg-transparent border-white/10 text-text-muted hover:border-white/30 hover:text-text-primary'
             }`}>
             {'★'.repeat(s)}
           </button>
         ))}
-        <button
-          onClick={() => setFilterCancellation(!filterCancellation)}
-          className={`text-xs px-3 py-1.5 rounded-lg border transition-colors ${
-            filterCancellation ? 'bg-green-500/20 text-green-400 border-green-500/40' : 'bg-surface border-white/20 text-text-muted hover:border-accent'
+
+        <button onClick={() => setFilterCancellation(!filterCancellation)}
+          className={`text-xs px-3 py-1.5 rounded-full border transition-all duration-150 font-medium ${
+            filterCancellation
+              ? 'bg-success/20 text-success border-success/40'
+              : 'bg-transparent border-white/10 text-text-muted hover:border-white/30 hover:text-text-primary'
           }`}>
-          Free cancellation
+          Free cancel
         </button>
       </div>
 
-      {/* Results */}
+      {/* Cards */}
       <div className="space-y-3">
-        {sorted.map((item) => {
+        {sorted.map((item, idx) => {
           if (type === 'flight') {
             const f = item as FlightOffer;
+            const isCheapest = idx === 0 && sortKey === 'price';
             const platforms = [
               { name: 'MakeMyTrip', url: f.deepLinks.makemytrip },
-              { name: 'Goibibo', url: f.deepLinks.goibibo ?? '' },
+              { name: 'Goibibo',    url: f.deepLinks.goibibo ?? '' },
               { name: 'Cleartrip', url: f.deepLinks.cleartrip ?? '' },
-              { name: 'Skyscanner', url: f.deepLinks.skyscanner ?? '' },
+              { name: 'Skyscanner',url: f.deepLinks.skyscanner ?? '' },
             ].filter(p => p.url);
+
             return (
-              <div key={f.id} className="bg-surface border border-white/10 rounded-xl p-4 hover:border-accent/40 transition-colors">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="font-semibold text-text-primary">{f.airline}</span>
-                      <SourceBadge source={f.source} />
+              <div key={f.id}
+                className="bg-surface border border-white/8 rounded-2xl p-4 hover:border-accent/30 hover:shadow-card-hover transition-all duration-150 fade-in">
+                <div className="flex items-start gap-3">
+                  <AirlineAvatar airline={f.airline} />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                      <span className="font-semibold text-text-primary text-sm">{f.airline}</span>
+                      {isCheapest && (
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-success/15 text-success border border-success/25 font-medium">
+                          Cheapest
+                        </span>
+                      )}
                     </div>
-                    <div className="text-sm text-text-muted">{f.origin} → {f.destination} · {f.departDate}</div>
-                    <div className="text-sm text-text-muted mt-1">{f.duration} · {f.stops === 0 ? 'Direct' : `${f.stops} stop${f.stops > 1 ? 's' : ''}`}</div>
-                    <div className="text-xs text-text-muted mt-1">{f.cancellation} · checked {timeAgo(f.fetchedAt)}</div>
+                    <div className="flex items-center gap-2 text-xs text-text-muted flex-wrap mt-1">
+                      <span className="font-medium text-text-primary">{f.origin}</span>
+                      <span>→</span>
+                      <span className="font-medium text-text-primary">{f.destination}</span>
+                      <span>·</span>
+                      <span>{f.departDate}</span>
+                    </div>
+                    <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-white/5 border border-white/8 text-text-muted">
+                        {f.duration}
+                      </span>
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-white/5 border border-white/8 text-text-muted">
+                        {f.stops === 0 ? 'Direct' : `${f.stops} stop${f.stops > 1 ? 's' : ''}`}
+                      </span>
+                      {f.cancellation.toLowerCase().includes('free') && (
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-success/10 border border-success/20 text-success">
+                          Free cancel
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-2xl font-bold text-text-primary">₹{f.price.toLocaleString('en-IN')}</div>
-                    <div className="text-xs text-text-muted">{f.taxesIncluded ? 'incl. taxes' : '+ taxes'}</div>
-                    <div className="text-xs text-text-muted mt-1">Sandbox fare · may differ</div>
+
+                  <div className="text-right shrink-0">
+                    <div className="text-xl font-bold text-text-primary leading-none">
+                      ₹{f.price.toLocaleString('en-IN')}
+                    </div>
+                    <div className="text-xs text-text-muted mt-0.5">
+                      {f.taxesIncluded ? 'incl. taxes' : '+ taxes'}
+                    </div>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2 mt-3">
-                  {platforms.map(p => (
-                    <button key={p.name}
-                      onClick={() => handlePlatformClick(p.url, p.name, f.fetchedAt, f.price)}
-                      className="text-xs px-3 py-1.5 bg-background border border-white/20 rounded-lg text-accent hover:border-accent hover:bg-accent/10 transition-colors">
-                      {p.name} ↗
-                    </button>
-                  ))}
+
+                <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/5 flex-wrap gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <SourceBadge source={f.source} />
+                    <span className="text-xs text-text-muted">checked {timeAgo(f.fetchedAt)}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {platforms.map(p => (
+                      <PlatformButton key={p.name} name={p.name}
+                        onClick={() => handlePlatformClick(p.url, p.name, f.fetchedAt, f.price)} />
+                    ))}
+                  </div>
                 </div>
               </div>
             );
           } else {
             const h = item as HotelOffer;
+            const isCheapest = idx === 0 && sortKey === 'price';
             const platforms = [
               { name: 'MakeMyTrip', url: h.deepLinks.makemytrip },
-              { name: 'Booking.com', url: h.deepLinks.bookingCom ?? '' },
-              { name: 'Agoda', url: h.deepLinks.agoda ?? '' },
+              { name: 'Booking.com',url: h.deepLinks.bookingCom ?? '' },
+              { name: 'Agoda',      url: h.deepLinks.agoda ?? '' },
             ].filter(p => p.url);
+
             return (
-              <div key={h.id} className="bg-surface border border-white/10 rounded-xl p-4 hover:border-accent/40 transition-colors">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="font-semibold text-text-primary">{h.name}</span>
-                      <SourceBadge source={h.source} />
-                    </div>
-                    <div className="text-sm text-text-muted">{h.location} · {'★'.repeat(h.stars)}</div>
-                    {h.rating && <div className="text-sm text-text-muted mt-1">Rating: {h.rating}/10</div>}
-                    <div className="text-xs text-text-muted mt-1">{h.cancellation} · checked {timeAgo(h.fetchedAt)}</div>
+              <div key={h.id}
+                className="bg-surface border border-white/8 rounded-2xl p-4 hover:border-accent/30 hover:shadow-card-hover transition-all duration-150 fade-in">
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-indigo/15 border border-indigo/20 flex items-center justify-center text-base shrink-0">
+                    🏨
                   </div>
-                  <div className="text-right">
-                    <div className="text-2xl font-bold text-text-primary">₹{h.pricePerNight.toLocaleString('en-IN')}<span className="text-sm font-normal text-text-muted">/night</span></div>
-                    <div className="text-sm text-text-muted">₹{h.totalPrice.toLocaleString('en-IN')} total</div>
-                    <div className="text-xs text-text-muted">{h.taxesIncluded ? 'incl. taxes' : '+ taxes'}</div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                      <span className="font-semibold text-text-primary text-sm truncate">{h.name}</span>
+                      {isCheapest && (
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-success/15 text-success border border-success/25 font-medium">
+                          Best value
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-text-muted mt-0.5">
+                      {h.location} · {'★'.repeat(h.stars)}
+                      {h.rating && <span className="ml-1 text-warning">{h.rating}/10</span>}
+                    </div>
+                    <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-white/5 border border-white/8 text-text-muted">
+                        {h.checkIn} → {h.checkOut}
+                      </span>
+                      {h.cancellation.toLowerCase().includes('free') && (
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-success/10 border border-success/20 text-success">
+                          Free cancel
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <div className="text-xl font-bold text-text-primary leading-none">
+                      ₹{h.pricePerNight.toLocaleString('en-IN')}
+                      <span className="text-xs font-normal text-text-muted">/night</span>
+                    </div>
+                    <div className="text-xs text-text-muted mt-0.5">
+                      ₹{h.totalPrice.toLocaleString('en-IN')} total
+                    </div>
+                    <div className="text-xs text-text-muted">
+                      {h.taxesIncluded ? 'incl. taxes' : '+ taxes'}
+                    </div>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2 mt-3">
-                  {platforms.map(p => (
-                    <button key={p.name}
-                      onClick={() => handlePlatformClick(p.url, p.name, h.fetchedAt, h.totalPrice)}
-                      className="text-xs px-3 py-1.5 bg-background border border-white/20 rounded-lg text-accent hover:border-accent hover:bg-accent/10 transition-colors">
-                      {p.name} ↗
-                    </button>
-                  ))}
+
+                <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/5 flex-wrap gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <SourceBadge source={h.source} />
+                    <span className="text-xs text-text-muted">checked {timeAgo(h.fetchedAt)}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {platforms.map(p => (
+                      <PlatformButton key={p.name} name={p.name}
+                        onClick={() => handlePlatformClick(p.url, p.name, h.fetchedAt, h.totalPrice)} />
+                    ))}
+                  </div>
                 </div>
               </div>
             );

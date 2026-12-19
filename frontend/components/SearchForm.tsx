@@ -6,13 +6,51 @@ interface Preset { label: string; date: string; checkin: string; checkout: strin
 
 const PRESETS: Preset[] = [
   { label: '🎄 Christmas getaway', date: '2026-12-24', checkin: '2026-12-24', checkout: '2026-12-26' },
-  { label: "🎆 New Year's trip", date: '2026-12-29', checkin: '2026-12-29', checkout: '2027-01-01' },
-  { label: '❄️ Winter escape', date: '2027-01-10', checkin: '2027-01-10', checkout: '2027-01-13' },
+  { label: "🎆 New Year's trip",   date: '2026-12-29', checkin: '2026-12-29', checkout: '2027-01-01' },
+  { label: '❄️ Winter escape',     date: '2027-01-10', checkin: '2027-01-10', checkout: '2027-01-13' },
 ];
+
+function PlaneIcon() {
+  return (
+    <svg className="w-4 h-4 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
+        d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+    </svg>
+  );
+}
+function CalendarIcon() {
+  return (
+    <svg className="w-4 h-4 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
+        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+    </svg>
+  );
+}
+function PersonIcon() {
+  return (
+    <svg className="w-4 h-4 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
+        d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+    </svg>
+  );
+}
+function RupeeIcon() {
+  return (
+    <svg className="w-4 h-4 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
+        d="M9 7h6m0 10v-3m-3 3h.01M9 17h6m-6-4h6m2 5a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+  );
+}
+
+const inputBase =
+  'w-full bg-background/60 border border-white/10 rounded-xl px-3 py-2.5 pl-9 text-text-primary text-sm placeholder:text-text-muted focus:outline-none focus:border-accent/60 focus:ring-1 focus:ring-accent/30 transition-all duration-150';
 
 export function SearchForm() {
   const router = useRouter();
-  const [form, setForm] = useState({ origin: '', destination: '', date: '', checkin: '', checkout: '', adults: 1, budget: '' });
+  const [form, setForm] = useState({
+    origin: '', destination: '', date: '', checkin: '', checkout: '', adults: 1, budget: '',
+  });
   const [nlp, setNlp] = useState('');
   const [nlpLoading, setNlpLoading] = useState(false);
   const [error, setError] = useState('');
@@ -28,20 +66,20 @@ export function SearchForm() {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: nlp, mode: 'parse' })
+        body: JSON.stringify({ message: nlp, mode: 'parse' }),
       });
       const data = await res.json();
       if (data.parsed) {
         const p = data.parsed;
         setForm(f => ({
           ...f,
-          origin: p.origin || f.origin,
+          origin:      p.origin      || f.origin,
           destination: p.destination || f.destination,
-          date: p.checkin || f.date,
-          checkin: p.checkin || f.checkin,
-          checkout: p.checkout || f.checkout,
-          adults: p.adults || f.adults,
-          budget: p.budget ? String(p.budget) : f.budget,
+          date:        p.checkin     || f.date,
+          checkin:     p.checkin     || f.checkin,
+          checkout:    p.checkout    || f.checkout,
+          adults:      p.adults      || f.adults,
+          budget:      p.budget ? String(p.budget) : f.budget,
         }));
       }
     } catch {
@@ -54,85 +92,125 @@ export function SearchForm() {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.origin || !form.destination) { setError('Origin and destination are required'); return; }
-    if (form.checkin && form.checkout && form.checkin >= form.checkout) { setError('Check-in must be before check-out'); return; }
+    if (form.checkin && form.checkout && form.checkin >= form.checkout) {
+      setError('Check-in must be before check-out'); return;
+    }
     setError('');
     const params = new URLSearchParams({
-      origin: form.origin,
-      destination: form.destination,
-      date: form.date || form.checkin,
-      checkin: form.checkin,
-      checkout: form.checkout,
-      adults: String(form.adults),
+      origin: form.origin, destination: form.destination,
+      date: form.date || form.checkin, checkin: form.checkin,
+      checkout: form.checkout, adults: String(form.adults),
       ...(form.budget ? { budget: form.budget } : {}),
     });
     router.push(`/results?${params.toString()}`);
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="flex flex-wrap gap-2 mb-4">
+    <form onSubmit={handleSubmit} className="space-y-5">
+      {/* Preset pills */}
+      <div className="flex flex-wrap gap-2">
         {PRESETS.map(p => (
           <button key={p.label} type="button" onClick={() => applyPreset(p)}
-            className="text-sm px-4 py-2 bg-surface border border-accent/40 rounded-full text-accent hover:bg-accent/10 transition-colors">
+            className="gradient-border text-xs px-4 py-2 bg-white/5 border border-white/10 rounded-full text-text-muted hover:text-text-primary hover:bg-white/10 transition-all duration-150 font-medium">
             {p.label}
           </button>
         ))}
       </div>
 
+      {/* Row 1: Origin + Destination */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs text-text-muted mb-1">Origin (IATA code, e.g. DEL)</label>
-          <input type="text" value={form.origin} onChange={e => setForm(f => ({ ...f, origin: e.target.value.toUpperCase() }))}
-            placeholder="DEL" maxLength={3}
-            className="w-full bg-background border border-white/20 rounded-lg px-3 py-2 text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent" />
+          <label className="block text-xs font-medium text-text-muted mb-1.5">Origin</label>
+          <div className="relative">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2"><PlaneIcon /></span>
+            <input type="text" value={form.origin}
+              onChange={e => setForm(f => ({ ...f, origin: e.target.value.toUpperCase() }))}
+              placeholder="DEL" maxLength={3} className={inputBase} />
+          </div>
         </div>
         <div>
-          <label className="block text-xs text-text-muted mb-1">Destination (IATA code, e.g. GOA)</label>
-          <input type="text" value={form.destination} onChange={e => setForm(f => ({ ...f, destination: e.target.value.toUpperCase() }))}
-            placeholder="GOA" maxLength={3}
-            className="w-full bg-background border border-white/20 rounded-lg px-3 py-2 text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent" />
-        </div>
-        <div>
-          <label className="block text-xs text-text-muted mb-1">Check-in date</label>
-          <input type="date" value={form.checkin} onChange={e => setForm(f => ({ ...f, checkin: e.target.value, date: e.target.value }))}
-            className="w-full bg-background border border-white/20 rounded-lg px-3 py-2 text-text-primary focus:outline-none focus:border-accent" />
-        </div>
-        <div>
-          <label className="block text-xs text-text-muted mb-1">Check-out date</label>
-          <input type="date" value={form.checkout} onChange={e => setForm(f => ({ ...f, checkout: e.target.value }))}
-            className="w-full bg-background border border-white/20 rounded-lg px-3 py-2 text-text-primary focus:outline-none focus:border-accent" />
-        </div>
-        <div>
-          <label className="block text-xs text-text-muted mb-1">Guests (1–8)</label>
-          <input type="number" min={1} max={8} value={form.adults} onChange={e => setForm(f => ({ ...f, adults: parseInt(e.target.value) || 1 }))}
-            className="w-full bg-background border border-white/20 rounded-lg px-3 py-2 text-text-primary focus:outline-none focus:border-accent" />
-        </div>
-        <div>
-          <label className="block text-xs text-text-muted mb-1">Budget ₹ (optional)</label>
-          <input type="number" value={form.budget} onChange={e => setForm(f => ({ ...f, budget: e.target.value }))}
-            placeholder="15000"
-            className="w-full bg-background border border-white/20 rounded-lg px-3 py-2 text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent" />
+          <label className="block text-xs font-medium text-text-muted mb-1.5">Destination</label>
+          <div className="relative">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2"><PlaneIcon /></span>
+            <input type="text" value={form.destination}
+              onChange={e => setForm(f => ({ ...f, destination: e.target.value.toUpperCase() }))}
+              placeholder="GOA" maxLength={3} className={inputBase} />
+          </div>
         </div>
       </div>
 
+      {/* Row 2: Dates + Guests + Budget */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div>
+          <label className="block text-xs font-medium text-text-muted mb-1.5">Check-in</label>
+          <div className="relative">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2"><CalendarIcon /></span>
+            <input type="date" value={form.checkin}
+              onChange={e => setForm(f => ({ ...f, checkin: e.target.value, date: e.target.value }))}
+              className={inputBase} />
+          </div>
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-text-muted mb-1.5">Check-out</label>
+          <div className="relative">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2"><CalendarIcon /></span>
+            <input type="date" value={form.checkout}
+              onChange={e => setForm(f => ({ ...f, checkout: e.target.value }))}
+              className={inputBase} />
+          </div>
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-text-muted mb-1.5">Guests</label>
+          <div className="relative">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2"><PersonIcon /></span>
+            <input type="number" min={1} max={8} value={form.adults}
+              onChange={e => setForm(f => ({ ...f, adults: parseInt(e.target.value) || 1 }))}
+              className={inputBase} />
+          </div>
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-text-muted mb-1.5">Budget ₹</label>
+          <div className="relative">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2"><RupeeIcon /></span>
+            <input type="number" value={form.budget}
+              onChange={e => setForm(f => ({ ...f, budget: e.target.value }))}
+              placeholder="15000" className={inputBase} />
+          </div>
+        </div>
+      </div>
+
+      {/* NLP box */}
       <div>
-        <label className="block text-xs text-text-muted mb-1">Describe your trip (AI fills the form)</label>
-        <div className="flex gap-2">
-          <input type="text" value={nlp} onChange={e => setNlp(e.target.value)}
+        <label className="block text-xs font-medium text-text-muted mb-1.5">
+          ✨ Or just describe your trip...
+        </label>
+        <div className="relative">
+          <textarea
+            value={nlp}
+            onChange={e => setNlp(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleNlp(); } }}
             placeholder="Cheap Goa trip for 2 over Christmas, max ₹15k"
-            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleNlp(); } }}
-            className="flex-1 bg-background border border-white/20 rounded-lg px-3 py-2 text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent" />
-          <button type="button" onClick={handleNlp} disabled={nlpLoading}
-            className="px-4 py-2 bg-surface border border-white/20 rounded-lg text-text-muted hover:border-accent hover:text-accent transition-colors disabled:opacity-50">
-            {nlpLoading ? '...' : 'Fill'}
-          </button>
+            rows={2}
+            className="w-full bg-background/60 border border-white/10 rounded-xl px-4 py-3 text-text-primary text-sm placeholder:text-text-muted focus:outline-none focus:border-accent/60 focus:ring-1 focus:ring-accent/30 transition-all duration-150 resize-none"
+          />
+          {nlp.trim() && (
+            <button type="button" onClick={handleNlp} disabled={nlpLoading}
+              className="absolute right-3 bottom-3 text-xs px-3 py-1 bg-accent/20 text-accent rounded-lg hover:bg-accent/30 transition-colors disabled:opacity-50 font-medium">
+              {nlpLoading ? '...' : 'Fill →'}
+            </button>
+          )}
         </div>
       </div>
 
-      {error && <p className="text-red-400 text-sm">{error}</p>}
+      {error && (
+        <p className="text-red-400 text-sm flex items-center gap-1.5">
+          <span>⚠</span> {error}
+        </p>
+      )}
 
+      {/* Submit */}
       <button type="submit"
-        className="w-full bg-accent text-background font-semibold py-3 rounded-xl hover:bg-sky-400 transition-colors text-lg">
+        className="w-full bg-gradient-to-r from-accent to-indigo text-white font-semibold py-3.5 rounded-xl hover:-translate-y-0.5 hover:shadow-glow-blue active:translate-y-0 transition-all duration-150 text-base tracking-wide">
         Search flights &amp; hotels →
       </button>
     </form>
