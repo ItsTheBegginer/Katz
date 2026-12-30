@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
 interface Preset { label: string; date: string; checkin: string; checkout: string; }
@@ -8,6 +8,40 @@ const PRESETS: Preset[] = [
   { label: '🎄 Christmas getaway', date: '2026-12-24', checkin: '2026-12-24', checkout: '2026-12-26' },
   { label: "🎆 New Year's trip",   date: '2026-12-29', checkin: '2026-12-29', checkout: '2027-01-01' },
   { label: '❄️ Winter escape',     date: '2027-01-10', checkin: '2027-01-10', checkout: '2027-01-13' },
+];
+
+// Indian cities with IATA codes
+const INDIAN_CITIES = [
+  { city: 'Delhi',          iata: 'DEL', label: 'Delhi (DEL)' },
+  { city: 'Mumbai',         iata: 'BOM', label: 'Mumbai (BOM)' },
+  { city: 'Bangalore',      iata: 'BLR', label: 'Bangalore (BLR)' },
+  { city: 'Goa',            iata: 'GOI', label: 'Goa (GOI)' },
+  { city: 'Chennai',        iata: 'MAA', label: 'Chennai (MAA)' },
+  { city: 'Hyderabad',      iata: 'HYD', label: 'Hyderabad (HYD)' },
+  { city: 'Kolkata',        iata: 'CCU', label: 'Kolkata (CCU)' },
+  { city: 'Pune',           iata: 'PNQ', label: 'Pune (PNQ)' },
+  { city: 'Ahmedabad',      iata: 'AMD', label: 'Ahmedabad (AMD)' },
+  { city: 'Kochi',          iata: 'COK', label: 'Kochi (COK)' },
+  { city: 'Jaipur',         iata: 'JAI', label: 'Jaipur (JAI)' },
+  { city: 'Lucknow',        iata: 'LKO', label: 'Lucknow (LKO)' },
+  { city: 'Chandigarh',     iata: 'IXC', label: 'Chandigarh (IXC)' },
+  { city: 'Amritsar',       iata: 'ATQ', label: 'Amritsar (ATQ)' },
+  { city: 'Varanasi',       iata: 'VNS', label: 'Varanasi (VNS)' },
+  { city: 'Patna',          iata: 'PAT', label: 'Patna (PAT)' },
+  { city: 'Bhubaneswar',    iata: 'BBI', label: 'Bhubaneswar (BBI)' },
+  { city: 'Indore',         iata: 'IDR', label: 'Indore (IDR)' },
+  { city: 'Nagpur',         iata: 'NAG', label: 'Nagpur (NAG)' },
+  { city: 'Visakhapatnam',  iata: 'VTZ', label: 'Visakhapatnam (VTZ)' },
+  { city: 'Thiruvananthapuram', iata: 'TRV', label: 'Thiruvananthapuram (TRV)' },
+  { city: 'Coimbatore',     iata: 'CJB', label: 'Coimbatore (CJB)' },
+  { city: 'Madurai',        iata: 'IXM', label: 'Madurai (IXM)' },
+  { city: 'Srinagar',       iata: 'SXR', label: 'Srinagar (SXR)' },
+  { city: 'Leh',            iata: 'IXL', label: 'Leh (IXL)' },
+  { city: 'Guwahati',       iata: 'GAU', label: 'Guwahati (GAU)' },
+  { city: 'Port Blair',     iata: 'IXZ', label: 'Port Blair (IXZ)' },
+  { city: 'Bagdogra',       iata: 'IXB', label: 'Bagdogra (IXB)' },
+  { city: 'Ranchi',         iata: 'IXR', label: 'Ranchi (IXR)' },
+  { city: 'Raipur',         iata: 'RPR', label: 'Raipur (RPR)' },
 ];
 
 function PlaneIcon() {
@@ -43,20 +77,116 @@ function RupeeIcon() {
   );
 }
 
+// Searchable city dropdown component
+interface CityDropdownProps {
+  label: string;
+  value: string; // IATA code
+  onChange: (iata: string) => void;
+  placeholder?: string;
+}
+
+function CityDropdown({ label, value, onChange, placeholder = 'Select city' }: CityDropdownProps) {
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  const selected = INDIAN_CITIES.find(c => c.iata === value);
+  const filtered = query.length === 0
+    ? INDIAN_CITIES
+    : INDIAN_CITIES.filter(c =>
+        c.city.toLowerCase().includes(query.toLowerCase()) ||
+        c.iata.toLowerCase().includes(query.toLowerCase())
+      );
+
+  // Close on outside click
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, []);
+
+  function handleSelect(iata: string) {
+    onChange(iata);
+    setQuery('');
+    setOpen(false);
+  }
+
+  return (
+    <div ref={ref} className="relative">
+      <label className="block text-xs font-medium text-text-muted mb-1.5">{label}</label>
+      <div
+        className="relative flex items-center w-full bg-background/60 border border-white/10 rounded-xl px-3 py-2.5 pl-9 cursor-pointer hover:border-white/20 focus-within:border-accent/60 focus-within:ring-1 focus-within:ring-accent/30 transition-all duration-150"
+        onClick={() => setOpen(true)}
+      >
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"><PlaneIcon /></span>
+        {open ? (
+          <input
+            autoFocus
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            placeholder="Search city..."
+            className="flex-1 bg-transparent text-text-primary text-sm placeholder:text-text-muted focus:outline-none"
+          />
+        ) : (
+          <span className={`text-sm flex-1 ${selected ? 'text-text-primary' : 'text-text-muted'}`}>
+            {selected ? (
+              <span className="flex items-center gap-2">
+                <span className="font-semibold text-accent">{selected.iata}</span>
+                <span className="text-text-muted">·</span>
+                <span>{selected.city}</span>
+              </span>
+            ) : placeholder}
+          </span>
+        )}
+        <svg className="w-4 h-4 text-text-muted ml-1 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+        </svg>
+      </div>
+
+      {open && (
+        <div className="absolute z-50 mt-1 w-full bg-surface border border-white/10 rounded-xl shadow-xl overflow-hidden">
+          <div className="max-h-56 overflow-y-auto">
+            {filtered.length === 0 ? (
+              <div className="px-4 py-3 text-sm text-text-muted">No cities found</div>
+            ) : (
+              filtered.map(c => (
+                <button
+                  key={c.iata}
+                  type="button"
+                  onClick={() => handleSelect(c.iata)}
+                  className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 hover:bg-white/5 transition-colors ${
+                    value === c.iata ? 'bg-accent/10 text-accent' : 'text-text-primary'
+                  }`}
+                >
+                  <span className="font-mono font-semibold text-accent w-10 shrink-0">{c.iata}</span>
+                  <span className="text-text-muted">·</span>
+                  <span>{c.city}</span>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const inputBase =
   'w-full bg-background/60 border border-white/10 rounded-xl px-3 py-2.5 pl-9 text-text-primary text-sm placeholder:text-text-muted focus:outline-none focus:border-accent/60 focus:ring-1 focus:ring-accent/30 transition-all duration-150';
 
 export function SearchForm() {
   const router = useRouter();
   const [form, setForm] = useState({
-    origin: '', destination: '', date: '', checkin: '', checkout: '', adults: 1, budget: '',
+    origin: 'DEL', destination: 'GOI', date: '', checkin: '', checkout: '', adults: 1, budget: '',
   });
   const [nlp, setNlp] = useState('');
   const [nlpLoading, setNlpLoading] = useState(false);
   const [error, setError] = useState('');
 
   function applyPreset(p: Preset) {
-    setForm(f => ({ ...f, origin: 'DEL', destination: 'GOA', date: p.date, checkin: p.checkin, checkout: p.checkout }));
+    setForm(f => ({ ...f, origin: 'DEL', destination: 'GOI', date: p.date, checkin: p.checkin, checkout: p.checkout }));
   }
 
   async function handleNlp() {
@@ -91,15 +221,19 @@ export function SearchForm() {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.origin || !form.destination) { setError('Origin and destination are required'); return; }
+    if (!form.origin || !form.destination) { setError('Please select origin and destination'); return; }
+    if (form.origin === form.destination) { setError('Origin and destination cannot be the same'); return; }
     if (form.checkin && form.checkout && form.checkin >= form.checkout) {
       setError('Check-in must be before check-out'); return;
     }
     setError('');
     const params = new URLSearchParams({
-      origin: form.origin, destination: form.destination,
-      date: form.date || form.checkin, checkin: form.checkin,
-      checkout: form.checkout, adults: String(form.adults),
+      origin: form.origin,
+      destination: form.destination,
+      date: form.date || form.checkin,
+      checkin: form.checkin,
+      checkout: form.checkout,
+      adults: String(form.adults),
       ...(form.budget ? { budget: form.budget } : {}),
     });
     router.push(`/results?${params.toString()}`);
@@ -119,24 +253,18 @@ export function SearchForm() {
 
       {/* Row 1: Origin + Destination */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label className="block text-xs font-medium text-text-muted mb-1.5">Origin</label>
-          <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2"><PlaneIcon /></span>
-            <input type="text" value={form.origin}
-              onChange={e => setForm(f => ({ ...f, origin: e.target.value.toUpperCase() }))}
-              placeholder="DEL" maxLength={3} className={inputBase} />
-          </div>
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-text-muted mb-1.5">Destination</label>
-          <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2"><PlaneIcon /></span>
-            <input type="text" value={form.destination}
-              onChange={e => setForm(f => ({ ...f, destination: e.target.value.toUpperCase() }))}
-              placeholder="GOA" maxLength={3} className={inputBase} />
-          </div>
-        </div>
+        <CityDropdown
+          label="From"
+          value={form.origin}
+          onChange={iata => setForm(f => ({ ...f, origin: iata }))}
+          placeholder="Select origin city"
+        />
+        <CityDropdown
+          label="To"
+          value={form.destination}
+          onChange={iata => setForm(f => ({ ...f, destination: iata }))}
+          placeholder="Select destination city"
+        />
       </div>
 
       {/* Row 2: Dates + Guests + Budget */}
@@ -144,7 +272,7 @@ export function SearchForm() {
         <div>
           <label className="block text-xs font-medium text-text-muted mb-1.5">Check-in</label>
           <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2"><CalendarIcon /></span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"><CalendarIcon /></span>
             <input type="date" value={form.checkin}
               onChange={e => setForm(f => ({ ...f, checkin: e.target.value, date: e.target.value }))}
               className={inputBase} />
@@ -153,7 +281,7 @@ export function SearchForm() {
         <div>
           <label className="block text-xs font-medium text-text-muted mb-1.5">Check-out</label>
           <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2"><CalendarIcon /></span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"><CalendarIcon /></span>
             <input type="date" value={form.checkout}
               onChange={e => setForm(f => ({ ...f, checkout: e.target.value }))}
               className={inputBase} />
@@ -162,7 +290,7 @@ export function SearchForm() {
         <div>
           <label className="block text-xs font-medium text-text-muted mb-1.5">Guests</label>
           <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2"><PersonIcon /></span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"><PersonIcon /></span>
             <input type="number" min={1} max={8} value={form.adults}
               onChange={e => setForm(f => ({ ...f, adults: parseInt(e.target.value) || 1 }))}
               className={inputBase} />
@@ -171,7 +299,7 @@ export function SearchForm() {
         <div>
           <label className="block text-xs font-medium text-text-muted mb-1.5">Budget ₹</label>
           <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2"><RupeeIcon /></span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"><RupeeIcon /></span>
             <input type="number" value={form.budget}
               onChange={e => setForm(f => ({ ...f, budget: e.target.value }))}
               placeholder="15000" className={inputBase} />

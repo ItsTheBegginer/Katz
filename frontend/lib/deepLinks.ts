@@ -9,12 +9,16 @@ export function buildFlightLinks(params: { origin: string; destination: string; 
   const mm = pad2(d.getUTCMonth() + 1);
   const yy = String(d.getUTCFullYear()).slice(2);
   const yyyy = String(d.getUTCFullYear());
+
+  // MakeMyTrip domestic flights use a different URL pattern
+  const mmtDate = `${dd}${mm}${yyyy}`;
+
   return {
-    makemytrip: `https://www.makemytrip.com/flights/international/listing.html?itinerary=${origin}-${destination}-${dd}${mm}${yyyy}&tripType=O&paxType=A-${adults}_C-0_I-0`,
-    goibibo: `https://www.goibibo.com/flights/search?source=${origin}&destination=${destination}&dateofdeparture=${yyyy}${mm}${dd}&adults=${adults}&children=0&infants=0`,
-    cleartrip: `https://www.cleartrip.com/flights/results?from=${origin}&to=${destination}&depart_date=${dd}/${mm}/${yyyy}&adults=${adults}`,
-    skyscanner: `https://www.skyscanner.co.in/transport/flights/${origin}/${destination}/${yy}${mm}${dd}/`,
-    googleFlights: `https://www.google.com/travel/flights?q=flights+from+${encodeURIComponent(origin)}+to+${encodeURIComponent(destination)}+on+${date}`,
+    makemytrip: `https://www.makemytrip.com/flights/domestic/listing.html?itinerary=${origin}-${destination}-${mmtDate}&tripType=O&paxType=A-${adults}_C-0_I-0&intFlightCabinClass=E&travelType=D`,
+    goibibo: `https://www.goibibo.com/flights/search?source=${origin}&destination=${destination}&dateofdeparture=${yyyy}${mm}${dd}&adults=${adults}&children=0&infants=0&class=E&source_name=&destination_name=`,
+    cleartrip: `https://www.cleartrip.com/flights/results?adults=${adults}&childs=0&infants=0&type=O&class=Economy&depart_date=${dd}/${mm}/${yyyy}&from=${origin}&to=${destination}`,
+    skyscanner: `https://www.skyscanner.co.in/transport/flights/${origin.toLowerCase()}/${destination.toLowerCase()}/${yy}${mm}${dd}/`,
+    googleFlights: `https://www.google.com/travel/flights?q=Flights+from+${origin}+to+${destination}+on+${yyyy}-${mm}-${dd}&curr=INR`,
   };
 }
 
@@ -24,9 +28,10 @@ export function buildHotelLinks(params: { city: string; checkin: string; checkou
   const co = new Date(checkout);
   const fmtMMDDYYYY = (d: Date) => `${pad2(d.getUTCMonth()+1)}${pad2(d.getUTCDate())}${d.getUTCFullYear()}`;
   const fmtISO = (d: Date) => `${d.getUTCFullYear()}-${pad2(d.getUTCMonth()+1)}-${pad2(d.getUTCDate())}`;
+  const cityEnc = encodeURIComponent(city.toLowerCase());
   return {
-    makemytrip: `https://www.makemytrip.com/hotels/${encodeURIComponent(city)}-hotels.html?checkin=${fmtMMDDYYYY(ci)}&checkout=${fmtMMDDYYYY(co)}&roomCount=1&adultsCount=${adults}`,
-    bookingCom: `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(city)}&checkin=${fmtISO(ci)}&checkout=${fmtISO(co)}&group_adults=${adults}`,
-    agoda: `https://www.agoda.com/search?city=${encodeURIComponent(city)}&checkIn=${fmtISO(ci)}&checkOut=${fmtISO(co)}&adults=${adults}`,
+    makemytrip: `https://www.makemytrip.com/hotels/${cityEnc}-hotels.html?checkin=${fmtMMDDYYYY(ci)}&checkout=${fmtMMDDYYYY(co)}&roomCount=1&adultsCount=${adults}&childCount=0`,
+    bookingCom: `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(city)}&checkin=${fmtISO(ci)}&checkout=${fmtISO(co)}&group_adults=${adults}&no_rooms=1&group_children=0`,
+    agoda: `https://www.agoda.com/search?city=${encodeURIComponent(city)}&checkIn=${fmtISO(ci)}&checkOut=${fmtISO(co)}&adults=${adults}&rooms=1`,
   };
 }

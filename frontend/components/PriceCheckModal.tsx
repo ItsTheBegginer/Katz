@@ -7,12 +7,10 @@ interface PriceCheckModalProps {
   url: string;
   onContinue: () => void;
   onCancel: () => void;
+  staleWarning?: boolean;
 }
 
-export function PriceCheckModal({ oldPrice, newPrice, platform, onContinue, onCancel }: PriceCheckModalProps) {
-  const changed = oldPrice !== newPrice;
-  const diff = newPrice - oldPrice;
-
+export function PriceCheckModal({ oldPrice, platform, onContinue, onCancel }: PriceCheckModalProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onCancel}>
       {/* Backdrop */}
@@ -35,31 +33,16 @@ export function PriceCheckModal({ oldPrice, newPrice, platform, onContinue, onCa
           Price check
         </h2>
         <p className="text-text-muted text-xs text-center mb-5">
-          Fares are from &gt;10 minutes ago — confirm before booking
+          This fare was quoted more than 10 minutes ago — the price on {platform} may differ.
         </p>
 
-        {/* Price comparison */}
-        <div className="bg-white/4 rounded-xl p-4 mb-5 flex items-center justify-center gap-4">
-          <div className="text-center">
-            <p className="text-xs text-text-muted mb-1">Quoted</p>
-            <p className="text-xl font-bold text-text-muted line-through">
-              ₹{oldPrice.toLocaleString('en-IN')}
-            </p>
-          </div>
-          <div className="text-text-muted text-xl">→</div>
-          <div className="text-center">
-            <p className="text-xs text-text-muted mb-1">Current</p>
-            <p className={`text-xl font-bold ${changed ? (diff > 0 ? 'text-red-400' : 'text-success') : 'text-text-primary'}`}>
-              ₹{newPrice.toLocaleString('en-IN')}
-            </p>
-          </div>
-        </div>
-
-        {changed && (
-          <p className={`text-xs text-center mb-4 ${diff > 0 ? 'text-red-400' : 'text-success'}`}>
-            {diff > 0 ? '↑' : '↓'} ₹{Math.abs(diff).toLocaleString('en-IN')} {diff > 0 ? 'more' : 'cheaper'} than quoted
+        {/* Quoted price */}
+        <div className="bg-white/4 rounded-xl p-4 mb-5 text-center">
+          <p className="text-xs text-text-muted mb-1">Quoted fare</p>
+          <p className="text-2xl font-bold text-text-primary">
+            ₹{oldPrice.toLocaleString('en-IN')}
           </p>
-        )}
+        </div>
 
         <p className="text-xs text-text-muted text-center mb-5">
           Sandbox fare from LiteAPI. Final price on {platform} may differ.

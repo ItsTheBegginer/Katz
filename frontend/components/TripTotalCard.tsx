@@ -7,72 +7,53 @@ interface TripTotalCardProps {
   budget?: number;
 }
 
-export function TripTotalCard({ flights, hotels, budget }: TripTotalCardProps) {
-  const cheapestFlight = flights.length
-    ? [...flights].sort((a, b) => a.price - b.price)[0]
-    : null;
-  const cheapestHotel = hotels.length
-    ? [...hotels].sort((a, b) => a.totalPrice - b.totalPrice)[0]
+export function TripTotalCard({ flights, hotels }: TripTotalCardProps) {
+  if (!flights.length && !hotels.length) return null;
+
+  // Pick best flight (fewest stops, then shortest duration)
+  const bestFlight = flights.length
+    ? [...flights].sort((a, b) => a.stops - b.stops || a.duration.localeCompare(b.duration))[0]
     : null;
 
-  const total = (cheapestFlight?.price ?? 0) + (cheapestHotel?.totalPrice ?? 0);
-  if (!cheapestFlight && !cheapestHotel) return null;
-
-  const overBudget = budget !== undefined && total > budget;
-  const spare      = budget !== undefined ? Math.abs(budget - total) : 0;
+  // Pick best hotel (most stars, then highest rating)
+  const bestHotel = hotels.length
+    ? [...hotels].sort((a, b) => b.stars - a.stars || (b.rating ?? 0) - (a.rating ?? 0))[0]
+    : null;
 
   return (
-    <div className={`relative rounded-2xl border p-5 fade-in ${
-      overBudget
-        ? 'border-warning/30 bg-warning/5 shadow-glow-amber'
-        : 'border-success/30 bg-success/5 shadow-glow-green'
-    }`}>
-      {/* Badge */}
+    <div className="relative rounded-2xl border border-accent/20 bg-accent/5 p-5 fade-in">
       <span className="absolute top-4 right-4 text-xs font-semibold px-2.5 py-1 rounded-full bg-white/8 border border-white/10 text-text-muted">
         Best combo
       </span>
 
       <h3 className="text-xs font-semibold uppercase tracking-widest text-text-muted mb-3">
-        Trip total estimate
+        Top picks for your trip
       </h3>
 
-      <div className="space-y-1.5 mb-3">
-        {cheapestFlight && (
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-text-muted flex items-center gap-1.5">
-              ✈️ <span>{cheapestFlight.airline}</span>
-            </span>
-            <span className="text-text-primary font-medium">
-              ₹{cheapestFlight.price.toLocaleString('en-IN')}
-            </span>
+      <div className="space-y-2 mb-1">
+        {bestFlight && (
+          <div className="flex items-center gap-2 text-sm">
+            <span>✈️</span>
+            <span className="font-medium text-text-primary">{bestFlight.airline}</span>
+            <span className="text-text-muted">·</span>
+            <span className="text-text-muted">{bestFlight.stops === 0 ? 'Direct' : `${bestFlight.stops} stop`}</span>
+            <span className="text-text-muted">·</span>
+            <span className="text-text-muted">{bestFlight.duration}</span>
           </div>
         )}
-        {cheapestHotel && (
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-text-muted flex items-center gap-1.5">
-              🏨 <span className="truncate max-w-[180px]">{cheapestHotel.name}</span>
-            </span>
-            <span className="text-text-primary font-medium">
-              ₹{cheapestHotel.totalPrice.toLocaleString('en-IN')}
-            </span>
+        {bestHotel && (
+          <div className="flex items-center gap-2 text-sm">
+            <span>🏨</span>
+            <span className="font-medium text-text-primary truncate max-w-[200px]">{bestHotel.name}</span>
+            <span className="text-text-muted">·</span>
+            <span className="text-warning text-xs">{'★'.repeat(bestHotel.stars)}</span>
           </div>
         )}
       </div>
 
-      <div className="border-t border-white/8 pt-3 flex items-center justify-between">
-        <span className="font-semibold text-text-primary">Total</span>
-        <span className={`text-2xl font-bold ${overBudget ? 'text-warning' : 'text-success'}`}>
-          ₹{total.toLocaleString('en-IN')}
-        </span>
-      </div>
-
-      {budget !== undefined && (
-        <p className={`text-sm mt-2 font-medium ${overBudget ? 'text-warning' : 'text-success'}`}>
-          {overBudget
-            ? `⚠️ ₹${spare.toLocaleString('en-IN')} over budget`
-            : `✅ Within budget — ₹${spare.toLocaleString('en-IN')} to spare`}
-        </p>
-      )}
+      <p className="text-xs text-text-muted mt-3 pt-3 border-t border-white/8">
+        Click a platform button on any card to check the latest prices and book.
+      </p>
     </div>
   );
 }

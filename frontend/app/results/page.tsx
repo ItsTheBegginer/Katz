@@ -245,7 +245,7 @@ function ResultsContent() {
           <div className="flex items-center gap-2">
             {/* Mobile buddy toggle */}
             <button onClick={() => setBuddyOpen(o => !o)}
-              className="md:hidden text-xs px-3 py-1.5 bg-indigo/15 border border-indigo/25 text-indigo rounded-full font-medium">
+              className="md:hidden text-xs px-3 py-1.5 bg-katz-indigo/15 border border-katz-indigo/25 text-indigo rounded-full font-medium">
               🤖 Katz
             </button>
             <button onClick={() => fetchData(true)}
@@ -335,25 +335,29 @@ function ResultsContent() {
         </div>
       </div>
 
-      {/* Mobile buddy bottom sheet */}
-      {buddyOpen && (
-        <div className="md:hidden fixed inset-0 z-40 flex flex-col justify-end">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setBuddyOpen(false)} />
-          <div className="relative bg-surface border-t border-white/10 rounded-t-2xl max-h-[75vh] flex flex-col fade-in">
-            <div className="flex justify-center pt-3 pb-1">
-              <div className="w-10 h-1 rounded-full bg-white/20" />
-            </div>
-            <div className="flex-1 overflow-y-auto">
-              <BuddyPanel
-                buddy={buddy}
-                loading={buddyLoading}
-                searchParams={searchParams}
-                onChat={msg => fetchBuddy(msg)}
-              />
-            </div>
+      {/* Mobile buddy bottom sheet — single instance, CSS transform show/hide */}
+      <div
+        className={`md:hidden fixed inset-0 z-40 flex flex-col justify-end transition-all duration-200 ${buddyOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}
+        aria-hidden={!buddyOpen}
+      >
+        <div
+          className={`absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-200 ${buddyOpen ? 'opacity-100' : 'opacity-0'}`}
+          onClick={() => setBuddyOpen(false)}
+        />
+        <div className={`relative bg-surface border-t border-white/10 rounded-t-2xl max-h-[75vh] flex flex-col transition-transform duration-300 ${buddyOpen ? 'translate-y-0' : 'translate-y-full'}`}>
+          <div className="flex justify-center pt-3 pb-1 shrink-0">
+            <div className="w-10 h-1 rounded-full bg-white/20" />
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            <BuddyPanel
+              buddy={buddy}
+              loading={buddyLoading}
+              searchParams={searchParams}
+              onChat={msg => { fetchBuddy(msg); setBuddyOpen(false); }}
+            />
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

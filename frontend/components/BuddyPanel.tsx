@@ -67,7 +67,7 @@ export function BuddyPanel({ buddy, loading, onChat }: BuddyPanelProps) {
         ) : buddy ? (
           <div className="fade-in space-y-4">
             {/* Verdict card */}
-            <div className="rounded-xl bg-indigo/8 border border-indigo/20 p-4">
+            <div className="rounded-xl bg-katz-indigo/8 border border-katz-indigo/20 p-4">
               <p className="text-text-primary text-sm leading-relaxed">
                 {buddy.verdict}
               </p>
